@@ -1,8 +1,17 @@
 {
   "name": "astros",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Astr-OS: holistic-coach astrology app. Natal chart, daily transits, micro-journaling, and a local memory that remembers you. FastAPI backend, Vite + React frontend, SQLite storage.",
   "changelog": [
+    {
+      "version": "0.1.3",
+      "summary": "Live-search of birth place: pick from suggestions instead of pressing a button.",
+      "changes": [
+        "Replaces the 'Buscar lugar' button with an autocomplete dropdown that triggers after 3 characters with a 350 ms debounce.",
+        "Each suggestion shows the resolved timezone and coordinates so you can disambiguate before selecting.",
+        "Backend exposes /api/profile/place-search returning up to 5 candidates from OpenStreetMap."
+      ]
+    },
     {
       "version": "0.1.2",
       "summary": "Hardens Codex prompt output so the espejo and daily reading do not fall back to stub when the model breaks JSON.",

@@ -1,18 +1,19 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Alert,
+  Autocomplete,
   Box,
   Button,
   Card,
   CardContent,
-  Chip,
+  CircularProgress,
   Container,
   Stack,
   TextField,
   Typography,
 } from "@mui/material";
 import { ApiError } from "../api/client";
-import { geocodePlace, upsertProfile } from "../api/profile";
+import { searchPlaces, upsertProfile } from "../api/profile";
 import type { GeocodeResponse, ProfileOut } from "../api/types";
 
 type Props = {
@@ -21,43 +22,67 @@ type Props = {
   onCancel?: () => void;
 };
 
+const MIN_SEARCH_CHARS = 3;
+const SEARCH_DEBOUNCE_MS = 350;
+
 export function SetupScreen({ existing, onSaved, onCancel }: Props) {
   const [name, setName] = useState(existing?.name ?? "");
   const [birthDate, setBirthDate] = useState(existing?.birth_date ?? "");
   const [birthTime, setBirthTime] = useState(existing?.birth_time ?? "");
-  const [placeQuery, setPlaceQuery] = useState(
-    existing?.birth_place_label ?? "",
+
+  const initialPlace: GeocodeResponse | null = existing
+    ? {
+        label: existing.birth_place_label,
+        latitude: existing.latitude,
+        longitude: existing.longitude,
+        timezone: existing.timezone,
+      }
+    : null;
+  const [geocoded, setGeocoded] = useState<GeocodeResponse | null>(initialPlace);
+  const [placeInput, setPlaceInput] = useState(initialPlace?.label ?? "");
+  const [placeOptions, setPlaceOptions] = useState<GeocodeResponse[]>(
+    initialPlace ? [initialPlace] : [],
   );
-  const [geocoded, setGeocoded] = useState<GeocodeResponse | null>(
-    existing
-      ? {
-          label: existing.birth_place_label,
-          latitude: existing.latitude,
-          longitude: existing.longitude,
-          timezone: existing.timezone,
-        }
-      : null,
-  );
-  const [geocoding, setGeocoding] = useState(false);
-  const [geocodeError, setGeocodeError] = useState<string | null>(null);
+  const [placeLoading, setPlaceLoading] = useState(false);
+  const [placeError, setPlaceError] = useState<string | null>(null);
+
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  const onGeocode = async () => {
-    const query = placeQuery.trim();
-    if (!query) return;
-    setGeocodeError(null);
-    setGeocoding(true);
-    try {
-      const hit = await geocodePlace(query);
-      setGeocoded(hit);
-    } catch (err) {
-      setGeocodeError(err instanceof ApiError ? err.message : String(err));
-      setGeocoded(null);
-    } finally {
-      setGeocoding(false);
+  useEffect(() => {
+    const query = placeInput.trim();
+    // If input matches the currently selected option, no new search is needed.
+    if (geocoded && placeInput === geocoded.label) {
+      setPlaceLoading(false);
+      return;
     }
-  };
+    if (query.length < MIN_SEARCH_CHARS) {
+      setPlaceOptions(geocoded ? [geocoded] : []);
+      setPlaceLoading(false);
+      setPlaceError(null);
+      return;
+    }
+    const controller = new AbortController();
+    setPlaceLoading(true);
+    const handle = window.setTimeout(async () => {
+      try {
+        const results = await searchPlaces(query, controller.signal);
+        if (controller.signal.aborted) return;
+        setPlaceOptions(results);
+        setPlaceError(null);
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        setPlaceError(err instanceof ApiError ? err.message : String(err));
+        setPlaceOptions([]);
+      } finally {
+        if (!controller.signal.aborted) setPlaceLoading(false);
+      }
+    }, SEARCH_DEBOUNCE_MS);
+    return () => {
+      controller.abort();
+      window.clearTimeout(handle);
+    };
+  }, [placeInput, geocoded]);
 
   const canSave =
     name.trim().length > 0 &&
@@ -141,58 +166,73 @@ export function SetupScreen({ existing, onSaved, onCancel }: Props) {
               />
             </Stack>
 
-            <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
-              <TextField
-                label="Lugar de nacimiento"
-                placeholder="Ciudad, pais"
-                fullWidth
-                value={placeQuery}
-                onChange={(e) => {
-                  setPlaceQuery(e.target.value);
-                  setGeocoded(null);
-                }}
-                inputProps={{ maxLength: 200 }}
-              />
-              <Button
-                variant="outlined"
-                onClick={onGeocode}
-                disabled={geocoding || !placeQuery.trim()}
-                sx={{
-                  minWidth: 140,
-                  alignSelf: { xs: "stretch", sm: "stretch" },
-                }}
-              >
-                {geocoding ? "Buscando..." : "Buscar lugar"}
-              </Button>
-            </Stack>
-
-            {geocodeError ? (
-              <Alert severity="warning">
-                No pudimos encontrar el lugar: {geocodeError}
-              </Alert>
-            ) : null}
-
-            {geocoded ? (
-              <Box
-                sx={{
-                  p: 2,
-                  backgroundColor: "background.default",
-                  borderRadius: 2,
-                }}
-              >
-                <Typography variant="body2" color="text.secondary">
-                  Lugar resuelto:
-                </Typography>
-                <Typography variant="body1">{geocoded.label}</Typography>
-                <Stack direction="row" spacing={1} mt={1} flexWrap="wrap" useFlexGap>
-                  <Chip
-                    size="small"
-                    label={`${geocoded.latitude.toFixed(3)}, ${geocoded.longitude.toFixed(3)}`}
-                  />
-                  <Chip size="small" label={geocoded.timezone} variant="outlined" />
-                </Stack>
-              </Box>
-            ) : null}
+            <Autocomplete<GeocodeResponse, false, false, false>
+              options={placeOptions}
+              value={geocoded}
+              inputValue={placeInput}
+              onInputChange={(_, value) => setPlaceInput(value)}
+              onChange={(_, value) => setGeocoded(value)}
+              getOptionLabel={(option) => option.label}
+              isOptionEqualToValue={(a, b) =>
+                a.latitude === b.latitude && a.longitude === b.longitude
+              }
+              filterOptions={(opts) => opts}
+              loading={placeLoading}
+              loadingText="Buscando lugares..."
+              noOptionsText={
+                placeInput.trim().length < MIN_SEARCH_CHARS
+                  ? `Escribi al menos ${MIN_SEARCH_CHARS} letras`
+                  : placeLoading
+                    ? "Buscando..."
+                    : "Sin resultados"
+              }
+              clearOnEscape
+              autoHighlight
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label="Lugar de nacimiento"
+                  placeholder="Ciudad, pais"
+                  error={!!placeError}
+                  helperText={
+                    placeError
+                      ? `No pudimos buscar: ${placeError}`
+                      : geocoded
+                        ? `${geocoded.timezone} · ${geocoded.latitude.toFixed(3)}, ${geocoded.longitude.toFixed(3)}`
+                        : "Escribi tres letras y elegi tu ciudad de la lista."
+                  }
+                  InputProps={{
+                    ...params.InputProps,
+                    endAdornment: (
+                      <>
+                        {placeLoading ? (
+                          <CircularProgress
+                            color="inherit"
+                            size={16}
+                            sx={{ mr: 0.5 }}
+                          />
+                        ) : null}
+                        {params.InputProps.endAdornment}
+                      </>
+                    ),
+                  }}
+                />
+              )}
+              renderOption={(props, option) => (
+                <li
+                  {...props}
+                  key={`${option.latitude}|${option.longitude}|${option.label}`}
+                >
+                  <Stack spacing={0.25}>
+                    <Typography variant="body2">{option.label}</Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {option.timezone} · {option.latitude.toFixed(3)},{" "}
+                      {option.longitude.toFixed(3)}
+                    </Typography>
+                  </Stack>
+                </li>
+              )}
+            />
 
             {saveError ? <Alert severity="error">{saveError}</Alert> : null}
 
@@ -215,8 +255,8 @@ export function SetupScreen({ existing, onSaved, onCancel }: Props) {
         </Card>
 
         <Typography variant="caption" color="text.secondary">
-          Buscar lugar usa OpenStreetMap solo durante el setup. Tu carta y tu
-          diario se calculan y guardan localmente.
+          La busqueda de lugares usa OpenStreetMap solo durante el setup. Tu
+          carta y tu diario se calculan y guardan localmente.
         </Typography>
       </Stack>
     </Container>

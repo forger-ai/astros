@@ -13,14 +13,10 @@ from sqlmodel import Session, select
 
 from app.database import get_session
 from app.ephemeris import compute_natal_chart
-from app.geocoding import GeocodeError, geocode_place
+from app.geocoding import GeocodeError, geocode_place_search
 from app.models import BirthProfile, DailyReading, NatalChart
 
 router = APIRouter(prefix="/profile", tags=["profile"])
-
-
-class GeocodeRequest(BaseModel):
-    query: str = Field(min_length=1, max_length=200)
 
 
 class GeocodeResponse(BaseModel):
@@ -66,13 +62,16 @@ def _profile_out(profile: BirthProfile, has_chart: bool) -> ProfileOut:
     )
 
 
-@router.post("/geocode", response_model=GeocodeResponse)
-def geocode(req: GeocodeRequest) -> GeocodeResponse:
+@router.get("/place-search", response_model=list[GeocodeResponse])
+def place_search(q: str, limit: int = 5) -> list[GeocodeResponse]:
+    cleaned = q.strip()
+    if len(cleaned) < 3:
+        return []
     try:
-        hit = geocode_place(req.query)
+        hits = geocode_place_search(cleaned, limit=max(1, min(limit, 8)))
     except GeocodeError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    return GeocodeResponse(**hit)
+    return [GeocodeResponse(**h) for h in hits]
 
 
 @router.get("", response_model=Optional[ProfileOut])

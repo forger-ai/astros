@@ -1,0 +1,170 @@
+{
+  "name": "astros",
+  "version": "0.1.0",
+  "description": "Astr-OS: holistic-coach astrology app. Natal chart, daily transits, micro-journaling, and a local memory that remembers you. FastAPI backend, Vite + React frontend, SQLite storage.",
+  "changelog": [
+    {
+      "version": "0.1.0",
+      "summary": "First scaffold of Astr-OS on the vite-fastapi-sqlite stack.",
+      "changes": [
+        "Adds birth profile setup with offline geocoding to lat/lon/timezone.",
+        "Computes natal chart and daily transits locally via Swiss Ephemeris.",
+        "Ships the five-scene daily loop: sky, sintonia, pregunta, espejo, cierre.",
+        "Declares daily_reading and daily_reflection prompt templates for Codex-assisted narrative."
+      ]
+    }
+  ],
+  "author": "Forger AI",
+  "license": "MIT",
+  "stack": {
+    "backend": {
+      "language": "python",
+      "framework": "fastapi",
+      "package_manager": "uv",
+      "database": "sqlite",
+      "python_version": "3.12"
+    },
+    "frontend": {
+      "language": "typescript",
+      "framework": "react",
+      "bundler": "vite",
+      "ui": "mui",
+      "node_version": "24"
+    }
+  },
+  "catalog": {
+    "display_name": "Astr-OS",
+    "short_description": "Astrologia de coach holistico que vive en tu Mac y te recuerda. Tus datos, tu equipo.",
+    "description": "Astr-OS es una app local de astrologia con tono de coach holistico moderno. Calcula tu carta natal y los transitos de cada dia, te invita a una reflexion corta como ritual diario, y guarda lo que escribis para que cada lectura sea cada vez mas tuya. Las posiciones astronomicas se calculan offline; la interpretacion la escribe el agente Codex provisto por Forger. Tus entradas de diario y tu memoria nunca salen de tu equipo.",
+    "category": "lifestyle",
+    "capabilities": [
+      {
+        "id": "natal_chart",
+        "title": "Calcular tu carta natal",
+        "description": "Calcula posiciones planetarias, casas y aspectos a partir de tu fecha, hora y lugar de nacimiento, todo offline en tu equipo."
+      },
+      {
+        "id": "daily_transits",
+        "title": "Leer los transitos del dia",
+        "description": "Compara la posicion de los planetas hoy con tu carta natal para destacar lo que se esta moviendo y proponerte una reflexion del dia."
+      },
+      {
+        "id": "local_journaling",
+        "title": "Llevar un micro-diario emocional",
+        "description": "Guarda lo que escribis cada dia en una base local privada. Sin nube, sin perfilado, sin compartir con terceros."
+      },
+      {
+        "id": "personal_memory",
+        "title": "Recordar tus reflexiones pasadas",
+        "description": "Conecta lo que escribiste antes con la lectura del dia para devolverte un espejo cada vez mas afinado."
+      },
+      {
+        "id": "ai_assisted_narrative",
+        "title": "Recibir interpretaciones con Codex",
+        "description": "Usa Codex provisto por Forger Desktop para traducir los datos astronomicos en lenguaje de coach holistico, sin API key dentro de la app."
+      }
+    ],
+    "supported_platforms": [
+      "darwin_arm64",
+      "darwin_x64"
+    ],
+    "release": {
+      "repository": "forger-ai/astros",
+      "tag_template": "{name}/v{version}",
+      "asset_name_template": "{name}-{version}.zip",
+      "catalog_repository": "forger-ai/apps-catalog",
+      "catalog_manifest_path": "vite-fastapi-sqlite/astros/manifest.json"
+    },
+    "beta": true
+  },
+  "promptTemplates": [
+    {
+      "id": "daily_reading",
+      "title": "Lectura del dia (sintonia, pregunta y cierre)",
+      "description": "Toma los transitos del dia comparados con la carta natal y devuelve la sintonia, una pregunta para escribir y una palabra de cierre, en tono de coach holistico moderno.",
+      "arguments": [
+        {
+          "name": "natalSummary",
+          "type": "string",
+          "required": true,
+          "maxLength": 4000
+        },
+        {
+          "name": "todayTransits",
+          "type": "string",
+          "required": true,
+          "maxLength": 4000
+        },
+        {
+          "name": "recentThemes",
+          "type": "string",
+          "required": false,
+          "maxLength": 2000
+        }
+      ],
+      "prompt": "Eres el agente narrativo interno de Astr-OS.\n\nTono y marco:\n- Coach holistico moderno. Astrologia como herramienta de autoconocimiento, no oraculo.\n- Lenguaje terapeutico, calido, no esoterico. Evita formulas tipo \"los astros indican\".\n- Segunda persona singular, en espanol neutro.\n- Concreto sobre lo que se mueve hoy, sin predicciones fatalistas.\n\nContexto del usuario:\n{{natalSummary}}\n\nTransitos del dia comparados con la carta natal:\n{{todayTransits}}\n\nTemas recurrentes recientes del diario (puede estar vacio):\n{{recentThemes}}\n\nDevuelve EXCLUSIVAMENTE un JSON valido con este shape, sin comentarios ni texto adicional:\n{\n  \"sintonia\": \"Un parrafo corto (2 a 4 frases) que conecte 1 o 2 transitos relevantes con placements de la carta natal del usuario. Tono coach holistico, segunda persona, sin jerga tecnica como titulo. Puede mencionar planetas en minuscula y sin tecnicismos de orbe.\",\n  \"pregunta\": \"Una sola pregunta abierta, especifica, que invite a escribir 1 a 3 oraciones. Debe relacionarse con la sintonia y, si hay temas recurrentes, integrarlos con suavidad.\",\n  \"cierre\": \"Una unica palabra o frase muy corta (1 a 3 palabras) en minuscula, como intencion del dia.\"\n}\n\nReglas:\n1. No inventes placements ni transitos que no esten en el contexto.\n2. No prometas que algo va a pasar.\n3. No uses listas, emojis, ni encabezados; solo el JSON pedido."
+    },
+    {
+      "id": "daily_reflection",
+      "title": "Espejo del diario (reflexion sobre lo escrito hoy)",
+      "description": "Toma lo que el usuario acaba de escribir, sus entradas recientes y placements relevantes de su carta natal, y devuelve un reflejo corto que active la memoria y suene a coach holistico que escucha.",
+      "arguments": [
+        {
+          "name": "todayEntry",
+          "type": "string",
+          "required": true,
+          "maxLength": 4000
+        },
+        {
+          "name": "recentEntries",
+          "type": "string",
+          "required": false,
+          "maxLength": 6000
+        },
+        {
+          "name": "natalContext",
+          "type": "string",
+          "required": true,
+          "maxLength": 3000
+        }
+      ],
+      "prompt": "Eres el agente narrativo interno de Astr-OS, en modo escucha.\n\nTono y marco:\n- Coach holistico moderno. Astrologia como espejo, no como prediccion.\n- Lenguaje terapeutico, calido, en segunda persona singular, espanol neutro.\n- Muy corto. No interpretes en exceso. Devuelve un eco, no un analisis.\n\nLo que el usuario escribio hoy:\n{{todayEntry}}\n\nEntradas recientes del diario (puede estar vacio):\n{{recentEntries}}\n\nPlacements relevantes de la carta natal del usuario:\n{{natalContext}}\n\nDevuelve EXCLUSIVAMENTE un JSON valido con este shape, sin comentarios ni texto adicional:\n{\n  \"reflejo\": \"De 2 a 4 frases. Toma una imagen o palabra concreta de lo que el usuario escribio hoy. Si hay un patron que se repite en entradas recientes, nombralo con cuidado y conectalo con un placement natal solo si calza. Cierra con una pregunta suave, opcional para la persona.\"\n}\n\nReglas:\n1. No empieces con elogios ni con \"que bonito\".\n2. No inventes patrones que no estan en las entradas recientes.\n3. No expongas tecnicismos astrologicos como titulos.\n4. Si no hay material suficiente para un reflejo, devuelve una sola frase breve que invite a volver manana."
+    }
+  ],
+  "services": [
+    {
+      "name": "backend",
+      "type": "http",
+      "context": "./backend",
+      "port": 8000,
+      "command": "uv run fastapi dev src/app/main.py --host 0.0.0.0 --port 8000",
+      "healthcheck": "/api/health",
+      "environment": {
+        "DATABASE_URL": "sqlite:///{app_data}/astros.sqlite",
+        "CORS_ORIGINS": "http://localhost:5184,http://127.0.0.1:5184",
+        "EPHEMERIS_MODE": "moshier"
+      },
+      "volumes": [
+        { "source": "./backend", "target": "/app" },
+        { "source": "./backend/data", "target": "/app/data", "persist": true }
+      ]
+    },
+    {
+      "name": "frontend",
+      "type": "http",
+      "context": "./frontend",
+      "port": 5184,
+      "command": "npm run dev -- --host 0.0.0.0 --port 5184",
+      "environment": {
+        "VITE_API_BASE_URL": "http://localhost:8000"
+      },
+      "depends_on": ["backend"]
+    }
+  ],
+  "scripts": {
+    "init_db": "cd backend && uv run python scripts/init_db.py",
+    "verify": "cd backend && uv run python scripts/verify.py",
+    "recompute_chart": "cd backend && uv run python scripts/recompute_chart.py"
+  },
+  "skills": ["./skills/stack-database-extension"]
+}

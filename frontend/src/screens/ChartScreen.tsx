@@ -15,12 +15,20 @@ import {
   TableCell,
   TableHead,
   TableRow,
+  Tooltip,
   Typography,
 } from "@mui/material";
 import { ApiError } from "../api/client";
 import { fetchChart } from "../api/chart";
 import type { ChartOut, ProfileOut } from "../api/types";
 import { ChartWheel } from "../components/ChartWheel";
+import {
+  ASPECT_MEANINGS,
+  HOUSE_MEANINGS,
+  PLANET_MEANINGS,
+  SIGN_MEANINGS,
+} from "../lib/astroGlossary";
+import { SERIF_FAMILY } from "../theme";
 
 const PLANET_LABELS: Record<string, string> = {
   sun: "Sol",
@@ -75,6 +83,10 @@ export function ChartScreen({ profile, onBack }: Props) {
     };
   }, []);
 
+  const sun = chart?.planets.sun;
+  const moon = chart?.planets.moon;
+  const asc = chart?.houses.ascendant;
+
   return (
     <Container maxWidth="md" sx={{ py: { xs: 4, sm: 6 } }}>
       <Stack spacing={3}>
@@ -92,13 +104,13 @@ export function ChartScreen({ profile, onBack }: Props) {
               color="primary.dark"
               sx={{ letterSpacing: "0.3em" }}
             >
-              Astr-OS
+              Astr-OS · Tu carta natal
             </Typography>
-            <Typography variant="h5" sx={{ mt: 0.5 }}>
-              Tu carta natal
+            <Typography variant="h4" sx={{ mt: 0.5 }}>
+              {profile.name}
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              {profile.name} · {profile.birth_date} {profile.birth_time} ·{" "}
+              {profile.birth_date} · {profile.birth_time} ·{" "}
               {profile.birth_place_label}
             </Typography>
           </Box>
@@ -117,6 +129,44 @@ export function ChartScreen({ profile, onBack }: Props) {
 
         {chart ? (
           <>
+            {sun && moon && asc ? (
+              <Card sx={{ backgroundColor: "#f1ecfa" }}>
+                <CardContent sx={{ py: 2.5 }}>
+                  <Typography
+                    variant="overline"
+                    color="primary.dark"
+                    sx={{ letterSpacing: "0.2em" }}
+                  >
+                    Tu firma
+                  </Typography>
+                  <Typography
+                    sx={{
+                      fontFamily: SERIF_FAMILY,
+                      fontSize: { xs: "1.35rem", sm: "1.55rem" },
+                      lineHeight: 1.4,
+                      mt: 0.5,
+                    }}
+                  >
+                    Sol en <strong>{sun.sign}</strong>, Luna en{" "}
+                    <strong>{moon.sign}</strong>, Ascendente en{" "}
+                    <strong>{asc.sign}</strong>.
+                  </Typography>
+                </CardContent>
+              </Card>
+            ) : null}
+
+            <Card>
+              <CardContent>
+                <Typography variant="body2" color="text.secondary">
+                  Pasa el mouse sobre cada elemento de la rueda — planetas,
+                  signos, casas y ejes — para ver una pista breve. Los signos
+                  estan en el anillo exterior, las casas son las 12 zonas
+                  numeradas, los planetas estan donde estaban en el cielo
+                  cuando naciste, y las lineas internas son los aspectos.
+                </Typography>
+              </CardContent>
+            </Card>
+
             <Card>
               <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
                 <ChartWheel chart={chart} />
@@ -126,19 +176,30 @@ export function ChartScreen({ profile, onBack }: Props) {
                   mt={2}
                   flexWrap="wrap"
                   useFlexGap
+                  justifyContent="center"
                 >
-                  <Chip
-                    label={`Ascendente en ${chart.houses.ascendant.sign}`}
-                    size="small"
-                    color="primary"
-                    variant="outlined"
-                  />
-                  <Chip
-                    label={`Medio Cielo en ${chart.houses.midheaven.sign}`}
-                    size="small"
-                    color="primary"
-                    variant="outlined"
-                  />
+                  <Tooltip
+                    title={`Ascendente: ${SIGN_MEANINGS[chart.houses.ascendant.sign] ?? ""}`}
+                    arrow
+                  >
+                    <Chip
+                      label={`Ascendente en ${chart.houses.ascendant.sign}`}
+                      size="small"
+                      color="primary"
+                      variant="outlined"
+                    />
+                  </Tooltip>
+                  <Tooltip
+                    title={`Medio Cielo: ${SIGN_MEANINGS[chart.houses.midheaven.sign] ?? ""}`}
+                    arrow
+                  >
+                    <Chip
+                      label={`Medio Cielo en ${chart.houses.midheaven.sign}`}
+                      size="small"
+                      color="primary"
+                      variant="outlined"
+                    />
+                  </Tooltip>
                   <Chip
                     label={`Sistema ${chart.houses.system}`}
                     size="small"
@@ -164,21 +225,51 @@ export function ChartScreen({ profile, onBack }: Props) {
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {Object.entries(chart.planets).map(([name, p]) => (
-                      <TableRow key={name}>
-                        <TableCell>{PLANET_LABELS[name] ?? name}</TableCell>
-                        <TableCell sx={{ textTransform: "capitalize" }}>
-                          {p.sign}
-                        </TableCell>
-                        <TableCell align="right">
-                          {p.sign_longitude.toFixed(2)}°
-                        </TableCell>
-                        <TableCell align="right">{p.house ?? "-"}</TableCell>
-                        <TableCell align="right">
-                          {p.retrograde ? "R" : ""}
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                    {Object.entries(chart.planets).map(([name, p]) => {
+                      const meaning = PLANET_MEANINGS[name];
+                      return (
+                        <Tooltip
+                          key={name}
+                          title={
+                            meaning
+                              ? `${meaning.name} — ${meaning.oneLiner}`
+                              : ""
+                          }
+                          arrow
+                          placement="left"
+                          enterDelay={300}
+                        >
+                          <TableRow sx={{ cursor: meaning ? "help" : "default" }}>
+                            <TableCell>
+                              {PLANET_LABELS[name] ?? name}
+                            </TableCell>
+                            <TableCell sx={{ textTransform: "capitalize" }}>
+                              {p.sign}
+                            </TableCell>
+                            <TableCell align="right">
+                              {p.sign_longitude.toFixed(2)}°
+                            </TableCell>
+                            <TableCell align="right">
+                              {p.house ? (
+                                <Tooltip
+                                  title={`Casa ${p.house} — ${HOUSE_MEANINGS[p.house] ?? ""}`}
+                                  arrow
+                                >
+                                  <span style={{ cursor: "help" }}>
+                                    {p.house}
+                                  </span>
+                                </Tooltip>
+                              ) : (
+                                "-"
+                              )}
+                            </TableCell>
+                            <TableCell align="right">
+                              {p.retrograde ? "R" : ""}
+                            </TableCell>
+                          </TableRow>
+                        </Tooltip>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </CardContent>
@@ -195,40 +286,54 @@ export function ChartScreen({ profile, onBack }: Props) {
                   </Typography>
                 ) : (
                   <Stack spacing={1.25} divider={<Divider flexItem />}>
-                    {chart.aspects.map((aspect, i) => (
-                      <Stack
-                        key={i}
-                        direction="row"
-                        spacing={1.5}
-                        alignItems="center"
-                      >
-                        <Chip
-                          label={aspect.kind}
-                          size="small"
-                          color={ASPECT_COLOR[aspect.kind] ?? "default"}
-                          variant="outlined"
-                          sx={{ minWidth: 92, textTransform: "capitalize" }}
-                        />
-                        <Typography variant="body2">
-                          <strong>
-                            {PLANET_LABELS[aspect.a] ?? aspect.a}
-                          </strong>{" "}
-                          <span style={{ color: "rgba(42,36,25,0.5)" }}>
-                            con
-                          </span>{" "}
-                          <strong>
-                            {PLANET_LABELS[aspect.b] ?? aspect.b}
-                          </strong>
-                        </Typography>
-                        <Typography
-                          variant="caption"
-                          color="text.secondary"
-                          sx={{ ml: "auto" }}
+                    {chart.aspects.map((aspect, i) => {
+                      const meaning = ASPECT_MEANINGS[aspect.kind];
+                      return (
+                        <Tooltip
+                          key={i}
+                          title={meaning?.long ?? ""}
+                          arrow
+                          placement="left"
+                          enterDelay={200}
                         >
-                          orbe {aspect.orb.toFixed(2)}°
-                        </Typography>
-                      </Stack>
-                    ))}
+                          <Stack
+                            direction="row"
+                            spacing={1.5}
+                            alignItems="center"
+                            sx={{ cursor: meaning ? "help" : "default" }}
+                          >
+                            <Chip
+                              label={aspect.kind}
+                              size="small"
+                              color={ASPECT_COLOR[aspect.kind] ?? "default"}
+                              variant="outlined"
+                              sx={{
+                                minWidth: 92,
+                                textTransform: "capitalize",
+                              }}
+                            />
+                            <Typography variant="body2">
+                              <strong>
+                                {PLANET_LABELS[aspect.a] ?? aspect.a}
+                              </strong>{" "}
+                              <span style={{ color: "rgba(42,36,25,0.5)" }}>
+                                con
+                              </span>{" "}
+                              <strong>
+                                {PLANET_LABELS[aspect.b] ?? aspect.b}
+                              </strong>
+                            </Typography>
+                            <Typography
+                              variant="caption"
+                              color="text.secondary"
+                              sx={{ ml: "auto" }}
+                            >
+                              orbe {aspect.orb.toFixed(2)}°
+                            </Typography>
+                          </Stack>
+                        </Tooltip>
+                      );
+                    })}
                   </Stack>
                 )}
               </CardContent>

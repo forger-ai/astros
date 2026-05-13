@@ -1,8 +1,18 @@
 {
   "name": "astros",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Astr-OS: holistic-coach astrology app. Natal chart, daily transits, micro-journaling, and a local memory that remembers you. FastAPI backend, Vite + React frontend, SQLite storage.",
   "changelog": [
+    {
+      "version": "0.1.4",
+      "summary": "Mi carta gets discoverable bubble tooltips and a new Como funciona screen explains the daily ritual.",
+      "changes": [
+        "Tooltips on every element of the chart wheel: planets, signs, houses, aspects and axis labels (AC, DC, MC, IC).",
+        "Mi carta opens with a Tu firma card highlighting Sol/Luna/Ascendente, and a short Como leer tu carta intro.",
+        "Wheel is bigger and centered. Placements table and aspects list also surface explanations on hover.",
+        "New Como funciona screen walks through the five-scene daily ritual plus privacy and memory."
+      ]
+    },
     {
       "version": "0.1.3",
       "summary": "Live-search of birth place: pick from suggestions instead of pressing a button.",

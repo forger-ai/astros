@@ -37,9 +37,15 @@ type Props = {
   profile: ProfileOut;
   onEditProfile: () => void;
   onViewChart: () => void;
+  onViewHowItWorks: () => void;
 };
 
-export function DailyScreen({ profile, onEditProfile, onViewChart }: Props) {
+export function DailyScreen({
+  profile,
+  onEditProfile,
+  onViewChart,
+  onViewHowItWorks,
+}: Props) {
   const [today, setToday] = useState<TodayResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [readingLoading, setReadingLoading] = useState(false);
@@ -224,9 +230,18 @@ export function DailyScreen({ profile, onEditProfile, onViewChart }: Props) {
                 {formatLongDate(today.date)}
               </Typography>
             </Box>
-            <Stack direction="row" spacing={0.5}>
+            <Stack
+              direction="row"
+              spacing={0.5}
+              flexWrap="wrap"
+              useFlexGap
+              justifyContent="flex-end"
+            >
               <Button size="small" variant="text" onClick={onViewChart}>
                 Mi carta
+              </Button>
+              <Button size="small" variant="text" onClick={onViewHowItWorks}>
+                Como funciona
               </Button>
               <Button size="small" variant="text" onClick={onEditProfile}>
                 Editar perfil

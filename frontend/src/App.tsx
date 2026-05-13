@@ -12,10 +12,11 @@ import { fetchProfile } from "./api/profile";
 import type { ProfileOut } from "./api/types";
 import { ChartScreen } from "./screens/ChartScreen";
 import { DailyScreen } from "./screens/DailyScreen";
+import { HowItWorksScreen } from "./screens/HowItWorksScreen";
 import { SetupScreen } from "./screens/SetupScreen";
 
 type Status = "loading" | "setup" | "ready" | "edit" | "error";
-type View = "daily" | "chart";
+type View = "daily" | "chart" | "howitworks";
 
 export default function App() {
   const [status, setStatus] = useState<Status>("loading");
@@ -120,11 +121,15 @@ export default function App() {
         <ChartScreen profile={profile} onBack={() => setView("daily")} />
       );
     }
+    if (view === "howitworks") {
+      return <HowItWorksScreen onBack={() => setView("daily")} />;
+    }
     return (
       <DailyScreen
         profile={profile}
         onEditProfile={() => setStatus("edit")}
         onViewChart={() => setView("chart")}
+        onViewHowItWorks={() => setView("howitworks")}
       />
     );
   }

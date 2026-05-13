@@ -21,7 +21,8 @@ import type {
 import {
   ForgerUnavailable,
   isForgerAvailable,
-  parseCodexJson,
+  parseDailyReading,
+  parseDailyReflection,
   runStringTemplate,
 } from "../forger/bridge";
 import { buildStubReading, buildStubReflection } from "../forger/stub";
@@ -37,9 +38,6 @@ type Props = {
   onEditProfile: () => void;
   onViewChart: () => void;
 };
-
-type ReadingShape = { sintonia: string; pregunta: string; cierre: string };
-type ReflectionShape = { reflejo: string };
 
 export function DailyScreen({ profile, onEditProfile, onViewChart }: Props) {
   const [today, setToday] = useState<TodayResponse | null>(null);
@@ -79,7 +77,7 @@ export function DailyScreen({ profile, onEditProfile, onViewChart }: Props) {
 
   async function generateReading(data: TodayResponse) {
     setReadingLoading(true);
-    let narrative: ReadingShape;
+    let narrative: { sintonia: string; pregunta: string; cierre: string };
     let source: "codex" | "stub";
     try {
       if (!isForgerAvailable()) throw new ForgerUnavailable();
@@ -88,7 +86,7 @@ export function DailyScreen({ profile, onEditProfile, onViewChart }: Props) {
         todayTransits: data.prompt_context.todayTransits,
         recentThemes: data.prompt_context.recentThemes,
       });
-      narrative = parseCodexJson<ReadingShape>(raw);
+      narrative = parseDailyReading(raw);
       source = "codex";
     } catch (err) {
       if (!(err instanceof ForgerUnavailable)) {
@@ -143,8 +141,7 @@ export function DailyScreen({ profile, onEditProfile, onViewChart }: Props) {
         recentEntries: saved.reflection_prompt_context.recentEntries,
         natalContext: saved.reflection_prompt_context.natalContext,
       });
-      const parsed = parseCodexJson<ReflectionShape>(raw);
-      reflejo = parsed.reflejo;
+      reflejo = parseDailyReflection(raw).reflejo;
       source = "codex";
     } catch (err) {
       if (!(err instanceof ForgerUnavailable)) {

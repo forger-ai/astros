@@ -105,13 +105,95 @@ export async function runStringTemplate(
 }
 
 /**
- * The Codex prompt templates in Astr-OS ask for a pure JSON response, but
- * models sometimes wrap the JSON in a ```json fence. This helper strips that
- * before parsing.
+ * Forgiving JSON parser for Codex responses. Tries direct JSON, then a
+ * fenced ```json``` block, then the largest {...} substring. Throws a
+ * SyntaxError with a short preview if none of those parse.
+ *
+ * Kept for templates that genuinely need structured output; the daily
+ * loop uses `parseDailyReading` and `parseDailyReflection` below.
  */
 export function parseCodexJson<T>(raw: string): T {
   const trimmed = raw.trim();
-  const fenced = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/);
-  const body = fenced ? fenced[1] : trimmed;
-  return JSON.parse(body) as T;
+  try {
+    return JSON.parse(trimmed) as T;
+  } catch {
+    /* fall through */
+  }
+  const fenced = trimmed.match(/^```(?:[\w-]*)?\s*([\s\S]*?)\s*```/);
+  if (fenced) {
+    try {
+      return JSON.parse(fenced[1]) as T;
+    } catch {
+      /* fall through */
+    }
+  }
+  const first = trimmed.indexOf("{");
+  const last = trimmed.lastIndexOf("}");
+  if (first !== -1 && last > first) {
+    try {
+      return JSON.parse(trimmed.slice(first, last + 1)) as T;
+    } catch {
+      /* fall through */
+    }
+  }
+  throw new SyntaxError(
+    `Codex no devolvio JSON valido. Recorte: ${trimmed.slice(0, 140)}`,
+  );
+}
+
+export type DailyReadingNarrative = {
+  sintonia: string;
+  pregunta: string;
+  cierre: string;
+};
+
+/**
+ * Parser for the `daily_reading` prompt output.
+ *
+ * Expected shape, one section per line:
+ *
+ *     SINTONIA: ...
+ *     PREGUNTA: ...
+ *     CIERRE: ...
+ *
+ * Tolerant of surrounding prose (e.g. greeting) and minor formatting
+ * deviations: extra blank lines, trailing punctuation on labels, etc.
+ */
+export function parseDailyReading(raw: string): DailyReadingNarrative {
+  const text = stripCodeFences(raw).trim();
+  const grab = (label: string, others: string[]): string => {
+    const others_or = others.join("|");
+    const pattern = new RegExp(
+      String.raw`(?:^|\n)\s*${label}\s*[:\-]?\s*([\s\S]*?)(?=\n\s*(?:${others_or})\s*[:\-]|$)`,
+      "i",
+    );
+    const match = text.match(pattern);
+    return (match?.[1] ?? "").trim().replace(/^["'“”‘’]+|["'“”‘’]+$/g, "");
+  };
+
+  const sintonia = grab("SINTONIA", ["PREGUNTA", "CIERRE"]);
+  const pregunta = grab("PREGUNTA", ["SINTONIA", "CIERRE"]);
+  const cierre = grab("CIERRE", ["SINTONIA", "PREGUNTA"]);
+
+  if (!sintonia || !pregunta || !cierre) {
+    throw new Error(
+      `Codex no devolvio las tres secciones esperadas. Recorte: ${text.slice(0, 160)}`,
+    );
+  }
+  return { sintonia, pregunta, cierre };
+}
+
+/**
+ * Parser for the `daily_reflection` prompt output, which is just plain
+ * prose. Strips an outer code fence if present and trims whitespace.
+ */
+export function parseDailyReflection(raw: string): { reflejo: string } {
+  const text = stripCodeFences(raw).trim();
+  if (!text) throw new Error("Codex devolvio una respuesta vacia");
+  return { reflejo: text };
+}
+
+function stripCodeFences(raw: string): string {
+  const m = raw.trim().match(/^```(?:[\w-]*)?\s*([\s\S]*?)\s*```$/);
+  return m ? m[1] : raw;
 }

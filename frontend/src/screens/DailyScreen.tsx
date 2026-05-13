@@ -35,12 +35,13 @@ import { SkyScene } from "./scenes/SkyScene";
 type Props = {
   profile: ProfileOut;
   onEditProfile: () => void;
+  onViewChart: () => void;
 };
 
 type ReadingShape = { sintonia: string; pregunta: string; cierre: string };
 type ReflectionShape = { reflejo: string };
 
-export function DailyScreen({ profile, onEditProfile }: Props) {
+export function DailyScreen({ profile, onEditProfile, onViewChart }: Props) {
   const [today, setToday] = useState<TodayResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [readingLoading, setReadingLoading] = useState(false);
@@ -226,9 +227,14 @@ export function DailyScreen({ profile, onEditProfile }: Props) {
                 {formatLongDate(today.date)}
               </Typography>
             </Box>
-            <Button size="small" variant="text" onClick={onEditProfile}>
-              Editar perfil
-            </Button>
+            <Stack direction="row" spacing={0.5}>
+              <Button size="small" variant="text" onClick={onViewChart}>
+                Mi carta
+              </Button>
+              <Button size="small" variant="text" onClick={onEditProfile}>
+                Editar perfil
+              </Button>
+            </Stack>
           </Stack>
         </Box>
 

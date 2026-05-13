@@ -1,8 +1,18 @@
 {
   "name": "astros",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Astr-OS: holistic-coach astrology app. Natal chart, daily transits, micro-journaling, and a local memory that remembers you. FastAPI backend, Vite + React frontend, SQLite storage.",
   "changelog": [
+    {
+      "version": "0.1.1",
+      "summary": "Adds the Mi carta section with an SVG natal-chart wheel.",
+      "changes": [
+        "New screen that shows a zodiac wheel with planets, houses and aspects, computed offline.",
+        "Detailed placements table (signo, grados, casa, retrogradacion).",
+        "Aspects list with type, planets and orbe.",
+        "Navigation button in the daily header to jump into Mi carta and back."
+      ]
+    },
     {
       "version": "0.1.0",
       "summary": "First scaffold of Astr-OS on the vite-fastapi-sqlite stack.",

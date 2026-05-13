@@ -10,13 +10,16 @@ import {
 import { ApiError } from "./api/client";
 import { fetchProfile } from "./api/profile";
 import type { ProfileOut } from "./api/types";
+import { ChartScreen } from "./screens/ChartScreen";
 import { DailyScreen } from "./screens/DailyScreen";
 import { SetupScreen } from "./screens/SetupScreen";
 
 type Status = "loading" | "setup" | "ready" | "edit" | "error";
+type View = "daily" | "chart";
 
 export default function App() {
   const [status, setStatus] = useState<Status>("loading");
+  const [view, setView] = useState<View>("daily");
   const [profile, setProfile] = useState<ProfileOut | null>(null);
   const [errMsg, setErrMsg] = useState<string | null>(null);
 
@@ -112,10 +115,16 @@ export default function App() {
   }
 
   if (status === "ready" && profile) {
+    if (view === "chart") {
+      return (
+        <ChartScreen profile={profile} onBack={() => setView("daily")} />
+      );
+    }
     return (
       <DailyScreen
         profile={profile}
         onEditProfile={() => setStatus("edit")}
+        onViewChart={() => setView("chart")}
       />
     );
   }

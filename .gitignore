@@ -18,6 +18,13 @@ node_modules/
 dist/
 .vite/
 *.local
+*.tsbuildinfo
+
+# Local runtime data (per-install SQLite databases)
+backend/data/*.sqlite
+backend/data/*.sqlite-journal
+backend/data/*.sqlite-wal
+backend/data/*.sqlite-shm
 
 # Env files
 .env

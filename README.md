@@ -1,6 +1,6 @@
 # Astr-OS
 
-Astrologia de coach holistico que vive en tu Mac y te recuerda.
+Astrologia que vive en tu equipo. Tus diarios y tu carta no salen, ni siquiera para la IA.
 
 Astr-OS calcula tu carta natal y los transitos del dia con calculo astronomico local (Swiss Ephemeris en modo Moshier, sin necesidad de archivos externos), te propone una reflexion corta cada manana, y guarda lo que escribis para que cada lectura sea cada vez mas afinada. La interpretacion la escribe el agente Codex provisto por Forger Desktop; los datos y el diario nunca salen del equipo.
 

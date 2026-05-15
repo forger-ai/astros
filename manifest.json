@@ -72,7 +72,7 @@
   },
   "catalog": {
     "display_name": "Astr-OS",
-    "short_description": "Astrologia de coach holistico que vive en tu Mac y te recuerda. Tus datos, tu equipo.",
+    "short_description": "Astrologia que vive en tu equipo. Tus diarios y tu carta no salen, ni siquiera para la IA.",
     "description": "Astr-OS es una app local de astrologia con tono de coach holistico moderno. Calcula tu carta natal y los transitos de cada dia, te invita a una reflexion corta como ritual diario, y guarda lo que escribis para que cada lectura sea cada vez mas tuya. Las posiciones astronomicas se calculan offline; la interpretacion la escribe el agente Codex provisto por Forger. Tus entradas de diario y tu memoria nunca salen de tu equipo.",
     "category": "lifestyle",
     "capabilities": [

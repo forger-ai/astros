@@ -15,7 +15,7 @@ A partir de ahi cada manana podes abrir la app y tener tu lectura del dia lista.
 - Las posiciones de los planetas se calculan **localmente**, sin internet.
 - El lugar de nacimiento si necesita internet **solo en el setup**, para resolverlo en coordenadas y zona horaria.
 - La narrativa del dia (sintonia, pregunta, cierre) y el espejo cuando escribis los escribe **Codex provisto por Forger Desktop**. La app no usa una API key propia.
-- Tu diario, tus reflexiones y tu carta viven en una base local en tu equipo. **No salen de tu Mac**.
+- Tu diario, tus reflexiones y tu carta viven en una base local en tu equipo. **No salen de tu computador, ni siquiera para la IA.**
 
 ## Si Forger Desktop no esta corriendo Codex
 

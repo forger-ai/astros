@@ -34,7 +34,7 @@ const DAILY_STAGES: Stage[] = [
     index: "3/5",
     label: "LA PREGUNTA",
     title: "Una invitacion a escuchar",
-    body: "Una pregunta abierta para que escribas una o dos oraciones. Es el paso mas importante del ritual: te escuchas. Solo tu Mac lo lee.",
+    body: "Una pregunta abierta para que escribas una o dos oraciones. Es el paso mas importante del ritual: te escuchas. Solo tu computador lo lee.",
   },
   {
     index: "4/5",
@@ -200,7 +200,8 @@ export function HowItWorksScreen({ onBack }: Props) {
               </Typography>
               <Typography variant="body2" color="text.secondary">
                 · Tu carta, tu diario y las reflexiones viven en una base
-                SQLite local. No salen de tu Mac.
+                SQLite local. No salen de tu computador, ni siquiera para la
+                IA.
               </Typography>
             </Stack>
           </CardContent>
